@@ -16,9 +16,8 @@ function GameBoard() {
   // Place a Token
 
   const placeToken = (column, row, player) => {
-    if (board[row][column].tokenValue(player.token)) {
-      board[row][column] = player;
-      console.log(board);
+    if (board[row][column].getValue() === '') {
+      board[row][column].tokenValue(player.token);
       return true;
     } else{
       console.log('Ocupated cell');
@@ -45,14 +44,8 @@ function Token() {
 function GameController(playerOne, playerTwo) {
   const board = GameBoard();
   const players = [
-    {
-      name: playerOne,
-      token: 'X',
-    },
-    {
-      name: playerTwo,
-      token: 'O',
-    },
+    { name: playerOne, token: 'X' },
+    { name: playerTwo, token: 'O' },
   ];
 
   let activePlayer = players[0];
@@ -64,14 +57,54 @@ function GameController(playerOne, playerTwo) {
   const getActivePlayer = () => activePlayer;
 
   const printNewRound = () => {
-    console.log(board);
-    console.log(`${getActivePlayer().name}'s turn.`);
+    const boardValues = board.getBoard().map(row => row.map(cell => cell.getValue() || '-'));
+    console.log(boardValues);
+    console.log(`Es el turno de: ${getActivePlayer().name}`);
   }
 
+  const checkWin = () => {
+    const currentBoard = board.getBoard();
+    const token = getActivePlayer().token;
+
+    for (let i = 0; i < 3; i++) {
+      if (currentBoard[i][0].getValue() === token && currentBoard[i][1].getValue() === token && currentBoard[i][2].getValue() === token) return true;
+    }
+    for (let j = 0; j < 3; j++) {
+      if (currentBoard[0][j].getValue() === token && currentBoard[1][j].getValue() === token && currentBoard[2][j].getValue() === token) return true;
+    }
+
+    if (currentBoard[0][0].getValue() === token && currentBoard[1][1].getValue() === token && currentBoard[2][2].getValue() === token) return true;
+    if (currentBoard[0][2].getValue() === token && currentBoard[1][1].getValue() === token && currentBoard[2][0].getValue() === token) return true;
+
+    return false;
+  };
+
+  const checkTie = () => {
+    const currentBoard = board.getBoard();
+    return currentBoard.every(row => row.every(cell => cell.getValue() !== ''));
+  };
+
   const playRound = (column, row) => {
-    board.placeToken(column, row, activePlayer);
-    switchTurn();
-    printNewRound();
+    const isValidMove = board.placeToken(column, row, activePlayer);
+    
+    if (isValidMove) {
+      if (checkWin()) {
+        const boardValues = board.getBoard().map(row => row.map(cell => cell.getValue() || '-'));
+        console.log(boardValues);
+        console.log(`¡${getActivePlayer().name} WON THE GAME! 🎉`);
+        return;
+      }
+
+      if (checkTie()) {
+        const boardValues = board.getBoard().map(row => row.map(cell => cell.getValue() || '-'));
+        console.log(boardValues);
+        console.log(`¡IT'S A TIE! 🤝`);
+        return;
+      }
+
+      switchTurn();
+      printNewRound();
+    }
   }
 
   printNewRound();
